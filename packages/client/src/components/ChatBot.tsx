@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { FaArrowUp } from "react-icons/fa";
 import { useForm } from "react-hook-form";
+import ReactMarkdown from "react-markdown";
 import axios from "axios";
 import { Button } from "./ui/button";
 
@@ -19,11 +20,13 @@ type Messages = {
 
 const ChatBot = () => {
   const [messages, setMessages] = useState<Messages[]>([]);
+  const [isBotTyping, setIsBotTyping] = useState(false);
   const conversationId = useRef(crypto.randomUUID());
   const { register, handleSubmit, reset, formState } = useForm<FormData>();
 
   const onSubmit = async ({ prompt }: FormData) => {
     setMessages((prev) => [...prev, { content: prompt, role: "user" }]);
+    setIsBotTyping(true);
 
     reset();
 
@@ -33,6 +36,7 @@ const ChatBot = () => {
     });
 
     setMessages((prev) => [...prev, { content: data.message, role: "bot" }]);
+    setIsBotTyping(false);
   };
 
   const onkeyDown = (e: KeyboardEvent<HTMLFormElement>) => {
@@ -46,7 +50,7 @@ const ChatBot = () => {
     <div>
       <div className="flex flex-col gap-2 mb-10">
         {messages.map((message, index) => (
-          <p
+          <div
             key={index}
             className={`px-3 py-1 rounded-xl ${
               message.role === "user"
@@ -54,9 +58,16 @@ const ChatBot = () => {
                 : "bg-gray-200 text-gray-800 self-start"
             }`}
           >
-            {message.content}
-          </p>
+            <ReactMarkdown>{message.content}</ReactMarkdown>
+          </div>
         ))}
+        {isBotTyping && (
+          <div className="flex self-start gap-1 px-3 py-3 bg-gray-200 rounded-xl">
+            <div className="w-2 h-2 bg-gray-800 rounded-full animate-pulse"></div>
+            <div className="w-2 h-2 bg-gray-800 rounded-full animate-pulse delay-100"></div>
+            <div className="w-2 h-2 bg-gray-800 rounded-full animate-pulse delay-200"></div>
+          </div>
+        )}
       </div>
       <form
         onSubmit={handleSubmit(onSubmit)}

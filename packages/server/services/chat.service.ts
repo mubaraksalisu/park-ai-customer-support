@@ -18,12 +18,13 @@ export const chatService = {
     const interaction = await ai.interactions.create({
       model: "gemini-2.5-flash",
       input: prompt,
+      system_instruction:
+        "You are a helpful assistant that provides concise and accurate answers to user queries.",
       previous_interaction_id:
         conversationRepository.getLastResponseId(conversationId),
       generation_config: {
         temperature: 0.2,
         max_output_tokens: 300,
-        // systemInstruction: "Be concise.",
       },
     });
 
