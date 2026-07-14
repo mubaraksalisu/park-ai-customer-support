@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { FaArrowUp } from "react-icons/fa";
 import { useForm } from "react-hook-form";
-import ReactMarkdown from "react-markdown";
 import axios from "axios";
 import { Button } from "../ui/button";
 import TypingIndicator from "./TypingIndicator";
+import type { Messages } from "./ChatMessages";
+import ChatMessages from "./ChatMessages";
 
 type FormData = {
   prompt: string;
@@ -14,22 +15,12 @@ type ChatResponse = {
   message: string;
 };
 
-type Messages = {
-  content: string;
-  role: "user" | "bot";
-};
-
 const ChatBot = () => {
   const [messages, setMessages] = useState<Messages[]>([]);
   const [isBotTyping, setIsBotTyping] = useState(false);
   const [error, setError] = useState("");
   const conversationId = useRef(crypto.randomUUID());
-  const lastMessageRef = useRef<HTMLDivElement>(null);
   const { register, handleSubmit, reset, formState } = useForm<FormData>();
-
-  useEffect(() => {
-    lastMessageRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
 
   const onSubmit = async ({ prompt }: FormData) => {
     try {
@@ -61,38 +52,17 @@ const ChatBot = () => {
     }
   };
 
-  const onMessageCopy = (e: React.ClipboardEvent): void => {
-    const selection = window.getSelection()?.toString().trim();
-    if (selection) {
-      e.preventDefault();
-      e.clipboardData.setData("text/plain", selection);
-    }
-  };
-
   return (
     <div className="flex flex-col h-full">
-      <div className="flex flex-col flex-1 gap-2 mb-10 overflow-y-auto">
-        {messages.map((message, index) => (
-          <div
-            key={index}
-            ref={lastMessageRef}
-            onCopy={onMessageCopy}
-            className={`px-3 py-1 rounded-xl ${
-              message.role === "user"
-                ? "bg-blue-600 text-white self-end"
-                : "bg-gray-200 text-gray-800 self-start"
-            }`}
-          >
-            <ReactMarkdown>{message.content}</ReactMarkdown>
-          </div>
-        ))}
+      <div className="flex flex-col flex-1 gap-2 mb-10 overflow-y-auto p-5">
+        <ChatMessages messages={messages} />
         {isBotTyping && <TypingIndicator />}
         {error && <p className="text-red-500">{error}</p>}
       </div>
       <form
         onSubmit={handleSubmit(onSubmit)}
         onKeyDown={onkeyDown}
-        className="flex flex-col gap-2 items-end border-2 p-4 rounded-3xl"
+        className="flex flex-col gap-2 items-end border-2 p-4 rounded-3xl mb-5 mx-5"
       >
         <textarea
           {...register("prompt", {
