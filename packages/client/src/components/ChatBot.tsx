@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { FaArrowUp } from "react-icons/fa";
 import { useForm } from "react-hook-form";
 import ReactMarkdown from "react-markdown";
@@ -21,22 +21,36 @@ type Messages = {
 const ChatBot = () => {
   const [messages, setMessages] = useState<Messages[]>([]);
   const [isBotTyping, setIsBotTyping] = useState(false);
+  const [error, setError] = useState("");
   const conversationId = useRef(crypto.randomUUID());
+  const lastMessageRef = useRef<HTMLDivElement>(null);
   const { register, handleSubmit, reset, formState } = useForm<FormData>();
 
+  useEffect(() => {
+    lastMessageRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
   const onSubmit = async ({ prompt }: FormData) => {
-    setMessages((prev) => [...prev, { content: prompt, role: "user" }]);
-    setIsBotTyping(true);
+    try {
+      setError("");
+      setMessages((prev) => [...prev, { content: prompt, role: "user" }]);
+      setIsBotTyping(true);
 
-    reset();
+      reset({ prompt: "" });
 
-    const { data } = await axios.post<ChatResponse>("/api/chat", {
-      prompt,
-      conversationId: conversationId.current,
-    });
+      const { data } = await axios.post<ChatResponse>("/api/chat", {
+        prompt,
+        conversationId: conversationId.current,
+      });
 
-    setMessages((prev) => [...prev, { content: data.message, role: "bot" }]);
-    setIsBotTyping(false);
+      setMessages((prev) => [...prev, { content: data.message, role: "bot" }]);
+      setIsBotTyping(false);
+    } catch (error) {
+      console.error(error);
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setIsBotTyping(false);
+    }
   };
 
   const onkeyDown = (e: KeyboardEvent<HTMLFormElement>) => {
@@ -46,12 +60,22 @@ const ChatBot = () => {
     }
   };
 
+  const onMessageCopy = (e: React.ClipboardEvent): void => {
+    const selection = window.getSelection()?.toString().trim();
+    if (selection) {
+      e.preventDefault();
+      e.clipboardData.setData("text/plain", selection);
+    }
+  };
+
   return (
-    <div>
-      <div className="flex flex-col gap-2 mb-10">
+    <div className="flex flex-col h-full">
+      <div className="flex flex-col flex-1 gap-2 mb-10 overflow-y-auto">
         {messages.map((message, index) => (
           <div
             key={index}
+            ref={lastMessageRef}
+            onCopy={onMessageCopy}
             className={`px-3 py-1 rounded-xl ${
               message.role === "user"
                 ? "bg-blue-600 text-white self-end"
@@ -68,6 +92,7 @@ const ChatBot = () => {
             <div className="w-2 h-2 bg-gray-800 rounded-full animate-pulse delay-200"></div>
           </div>
         )}
+        {error && <p className="text-red-500">{error}</p>}
       </div>
       <form
         onSubmit={handleSubmit(onSubmit)}
@@ -79,6 +104,7 @@ const ChatBot = () => {
             required: true,
             validate: (value) => value.trim().length > 0,
           })}
+          autoFocus
           className="w-full border-0 focus:outline-0 resize-none"
           placeholder="Ask me anything..."
           maxLength={1000}
