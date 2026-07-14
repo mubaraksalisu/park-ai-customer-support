@@ -3,7 +3,8 @@ import { FaArrowUp } from "react-icons/fa";
 import { useForm } from "react-hook-form";
 import ReactMarkdown from "react-markdown";
 import axios from "axios";
-import { Button } from "./ui/button";
+import { Button } from "../ui/button";
+import TypingIndicator from "./TypingIndicator";
 
 type FormData = {
   prompt: string;
@@ -85,13 +86,7 @@ const ChatBot = () => {
             <ReactMarkdown>{message.content}</ReactMarkdown>
           </div>
         ))}
-        {isBotTyping && (
-          <div className="flex self-start gap-1 px-3 py-3 bg-gray-200 rounded-xl">
-            <div className="w-2 h-2 bg-gray-800 rounded-full animate-pulse"></div>
-            <div className="w-2 h-2 bg-gray-800 rounded-full animate-pulse delay-100"></div>
-            <div className="w-2 h-2 bg-gray-800 rounded-full animate-pulse delay-200"></div>
-          </div>
-        )}
+        {isBotTyping && <TypingIndicator />}
         {error && <p className="text-red-500">{error}</p>}
       </div>
       <form
